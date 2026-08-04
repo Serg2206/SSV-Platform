@@ -7,25 +7,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const processBtn = document.getElementById('process-btn');
   const btnText = processBtn.querySelector('.btn-text');
   const btnLoader = processBtn.querySelector('.btn-loader');
-
-  // Обработка drag & drop
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, preventDefaults, false);
-  });
-
+  
+  // Optimized drag & drop handling with hoisted function
   function preventDefaults(e) {
     e.preventDefault();
     e.stopPropagation();
   }
 
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, preventDefaults, false);
+  });
+  
   ['dragenter', 'dragover'].forEach(eventName => {
     uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'), false);
   });
-
+  
   ['dragleave', 'drop'].forEach(eventName => {
     uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'), false);
   });
-
+  
   uploadArea.addEventListener('drop', (e) => {
     const dt = e.dataTransfer;
     const files = dt.files;
@@ -35,16 +35,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, false);
 
-  // Обработка выбора файла через клик
+  // File selection via click
   fileInput.addEventListener('change', () => {
     if (fileInput.files.length > 0) {
       updateFileInfo(fileInput.files[0]);
     }
   });
+  
+  // Click on uploadArea also triggers input
+  uploadArea.addEventListener('click', () => {
+    fileInput.click();
+  });
 
   function updateFileInfo(file) {
     const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-    fileInfo.innerHTML = `<strong>${file.name}</strong> • ${sizeInMB} MB`;
+    fileInfo.innerHTML = `<strong>${escapeHtml(file.name)}</strong> • ${sizeInMB} MB`;
     fileInfo.classList.add('active');
   }
 
@@ -57,13 +62,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Проверка размера файла (макс 5MB)
+    // File size validation (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       showNotification('File size exceeds 5MB limit.', 'error');
       return;
     }
 
-    // Показываем состояние загрузки
+    // Show loading state
     setLoading(true);
 
     try {
@@ -92,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showNotification(message, type = 'info') {
-    // Удаляем предыдущие уведомления
+    // Remove existing notifications
     const existingNotification = document.querySelector('.notification');
     if (existingNotification) {
       existingNotification.remove();
@@ -102,10 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
     notification.className = `notification notification-${type}`;
     notification.innerHTML = `
       <span class="notification-icon">${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span>
-      <span>${message}</span>
+      <span>${escapeHtml(message)}</span>
     `;
     
-    // Добавляем стили для уведомления
+    // Add styles for notification
     notification.style.cssText = `
       position: fixed;
       top: 20px;
@@ -125,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.body.appendChild(notification);
 
-    // Автоматическое удаление через 3 секунды
+    // Auto-remove after 3 seconds
     setTimeout(() => {
       notification.style.animation = 'slideOut 0.3s ease-out';
       setTimeout(() => notification.remove(), 300);
@@ -174,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const line = lines[i].trim();
       if (!line) continue;
       
-      // Обработка CSV с кавычками
+      // Handle CSV with quotes
       const values = parseCSVLine(line);
       
       if (values.length === headers.length) {
@@ -200,8 +205,13 @@ document.addEventListener('DOMContentLoaded', () => {
     
     for (let i = 0; i < line.length; i++) {
       const char = line[i];
+      const nextChar = line[i + 1];
       
-      if (char === '"') {
+      if (char === '"' && nextChar === '"') {
+        // Escaped quote
+        current += '"';
+        i++; // Skip next quote
+      } else if (char === '"') {
         inQuotes = !inQuotes;
       } else if (char === ',' && !inQuotes) {
         result.push(current.trim());
@@ -219,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isArray = Array.isArray(data);
     const recordCount = isArray ? data.length : 1;
     
-    // Определяем числовые колонки для статистики
+    // Determine numeric columns for statistics
     let statsHtml = '';
     if (isArray && data.length > 0) {
       const numericStats = calculateNumericStats(data);
@@ -298,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return div.innerHTML;
   }
 
-  // Добавляем CSS для анимаций уведомлений
+  // Add CSS for notification animations
   const style = document.createElement('style');
   style.textContent = `
     @keyframes slideIn {

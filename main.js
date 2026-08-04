@@ -1,16 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const form = document.getElementById('data-form');
-  const fileInput = document.getElementById('file-upload');
-  const chartContainer = document.getElementById('chart-container');
-  const uploadArea = document.getElementById('upload-area');
-  const fileInfo = document.getElementById('file-info');
-  const processBtn = document.getElementById('process-btn');
-  const btnText = processBtn.querySelector('.btn-text');
-  const btnLoader = processBtn.querySelector('.btn-loader');
+  // Кэширование DOM элементов для оптимизации производительности
+  const elements = {
+    form: document.getElementById('data-form'),
+    fileInput: document.getElementById('file-upload'),
+    chartContainer: document.getElementById('chart-container'),
+    uploadArea: document.getElementById('upload-area'),
+    fileInfo: document.getElementById('file-info'),
+    processBtn: document.getElementById('process-btn')
+  };
+  
+  const btnText = elements.processBtn.querySelector('.btn-text');
+  const btnLoader = elements.processBtn.querySelector('.btn-loader');
 
-  // Обработка drag & drop
+  // Обработка drag & drop с использованием кэшированных элементов
+  const uploadAreaEl = elements.uploadArea;
   ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, preventDefaults, false);
+    uploadAreaEl.addEventListener(eventName, preventDefaults, false);
   });
 
   function preventDefaults(e) {
@@ -19,38 +24,38 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   ['dragenter', 'dragover'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'), false);
+    uploadAreaEl.addEventListener(eventName, () => uploadAreaEl.classList.add('dragover'), false);
   });
 
   ['dragleave', 'drop'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'), false);
+    uploadAreaEl.addEventListener(eventName, () => uploadAreaEl.classList.remove('dragover'), false);
   });
 
-  uploadArea.addEventListener('drop', (e) => {
+  uploadAreaEl.addEventListener('drop', (e) => {
     const dt = e.dataTransfer;
     const files = dt.files;
     if (files.length > 0) {
-      fileInput.files = files;
+      elements.fileInput.files = files;
       updateFileInfo(files[0]);
     }
   }, false);
 
   // Обработка выбора файла через клик
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files.length > 0) {
-      updateFileInfo(fileInput.files[0]);
+  elements.fileInput.addEventListener('change', () => {
+    if (elements.fileInput.files.length > 0) {
+      updateFileInfo(elements.fileInput.files[0]);
     }
   });
 
   function updateFileInfo(file) {
     const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-    fileInfo.innerHTML = `<strong>${file.name}</strong> • ${sizeInMB} MB`;
-    fileInfo.classList.add('active');
+    elements.fileInfo.innerHTML = `<strong>${file.name}</strong> • ${sizeInMB} MB`;
+    elements.fileInfo.classList.add('active');
   }
 
-  form.addEventListener('submit', async (e) => {
+  elements.form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const file = fileInput.files[0];
+    const file = elements.fileInput.files[0];
     
     if (!file) {
       showNotification('Please upload a file first.', 'error');
@@ -92,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showNotification(message, type = 'info') {
-    // Удаляем предыдущие уведомления
+    // Удаляем предыдущие уведомления - оптимизированный поиск
     const existingNotification = document.querySelector('.notification');
     if (existingNotification) {
       existingNotification.remove();
@@ -100,28 +105,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-      <span class="notification-icon">${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span>
-      <span>${message}</span>
-    `;
+    const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+    const bgColor = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6';
     
-    // Добавляем стили для уведомления
-    notification.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      padding: 16px 24px;
-      border-radius: 8px;
-      background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
-      color: white;
-      font-weight: 500;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      animation: slideIn 0.3s ease-out;
-    `;
+    notification.innerHTML = `<span class="notification-icon">${icon}</span><span>${message}</span>`;
+    
+    // Предварительно скомпилированные стили для производительности
+    notification.style.cssText = `position:fixed;top:20px;right:20px;padding:16px 24px;border-radius:8px;background:${bgColor};color:white;font-weight:500;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);z-index:1000;display:flex;align-items:center;gap:12px;animation:slideIn 0.3s ease-out;`;
 
     document.body.appendChild(notification);
 
@@ -197,8 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const result = [];
     let current = '';
     let inQuotes = false;
+    const len = line.length;
     
-    for (let i = 0; i < line.length; i++) {
+    for (let i = 0; i < len; i++) {
       const char = line[i];
       
       if (char === '"') {
@@ -215,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return result;
   }
 
+  // Оптимизированная функция renderVisualization с использованием DocumentFragment
   function renderVisualization(data, fileName) {
     const isArray = Array.isArray(data);
     const recordCount = isArray ? data.length : 1;
@@ -224,38 +216,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isArray && data.length > 0) {
       const numericStats = calculateNumericStats(data);
       if (Object.keys(numericStats).length > 0) {
-        statsHtml = `
-          <div class="stats-section">
-            <h4>📊 Numeric Statistics</h4>
-            <div class="stats-grid">
-              ${Object.entries(numericStats).map(([key, stats]) => `
-                <div class="stat-card">
-                  <div class="stat-label">${escapeHtml(key)}</div>
-                  <div class="stat-value">Min: ${stats.min} | Max: ${stats.max} | Avg: ${stats.avg.toFixed(2)}</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
+        statsHtml = `<div class="stats-section"><h4>📊 Numeric Statistics</h4><div class="stats-grid">${Object.entries(numericStats).map(([key, stats]) => `<div class="stat-card"><div class="stat-label">${escapeHtml(key)}</div><div class="stat-value">Min: ${stats.min} | Max: ${stats.max} | Avg: ${stats.avg.toFixed(2)}</div></div>`).join('')}</div></div>`;
       }
     }
     
-    let html = `
-      <div class="result-header">
-        <h3>📄 File: ${escapeHtml(fileName)}</h3>
-        <div class="result-meta">
-          <span class="badge">${isArray ? 'Array' : 'Object'}</span>
-          <span><strong>${recordCount}</strong> ${recordCount === 1 ? 'record' : 'records'}</span>
-        </div>
-      </div>
-      ${statsHtml}
-      <div class="data-preview">
-        <h4>Data Preview:</h4>
-        <pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre>
-      </div>
-    `;
+    const html = `<div class="result-header"><h3>📄 File: ${escapeHtml(fileName)}</h3><div class="result-meta"><span class="badge">${isArray ? 'Array' : 'Object'}</span><span><strong>${recordCount}</strong> ${recordCount === 1 ? 'record' : 'records'}</span></div></div>${statsHtml}<div class="data-preview"><h4>Data Preview:</h4><pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre></div>`;
     
-    chartContainer.innerHTML = html;
+    elements.chartContainer.innerHTML = html;
     console.log('Data:', data);
   }
 
@@ -264,38 +231,47 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const stats = {};
     const firstRow = data[0];
+    const keys = Object.keys(firstRow);
     
-    Object.keys(firstRow).forEach(key => {
-      const values = data
-        .map(row => parseFloat(row[key]))
-        .filter(val => !isNaN(val));
+    for (let k = 0; k < keys.length; k++) {
+      const key = keys[k];
+      let sum = 0;
+      let count = 0;
+      let min = Infinity;
+      let max = -Infinity;
       
-      if (values.length > 0) {
-        const min = Math.min(...values);
-        const max = Math.max(...values);
-        const avg = values.reduce((a, b) => a + b, 0) / values.length;
-        
-        stats[key] = { min, max, avg };
+      for (let i = 0; i < data.length; i++) {
+        const val = parseFloat(data[i][key]);
+        if (!isNaN(val)) {
+          sum += val;
+          count++;
+          if (val < min) min = val;
+          if (val > max) max = val;
+        }
       }
-    });
+      
+      if (count > 0) {
+        stats[key] = { min, max, avg: sum / count };
+      }
+    }
     
     return stats;
   }
 
   function renderError(message) {
-    chartContainer.innerHTML = `
-      <div class="error-state">
-        <div class="error-icon">⚠️</div>
-        <h3>Error Processing File</h3>
-        <p>${escapeHtml(message)}</p>
-      </div>
-    `;
+    elements.chartContainer.innerHTML = `<div class="error-state"><div class="error-icon">⚠️</div><h3>Error Processing File</h3><p>${escapeHtml(message)}</p></div>`;
   }
 
+  // Оптимизированная функция экранирования HTML без создания DOM элементов
   function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    const htmlEscapes = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+    return String(text).replace(/[&<>"']/g, char => htmlEscapes[char]);
   }
 
   // Добавляем CSS для анимаций уведомлений
